@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agent × 生信 中台 · 控制台</title>
+<style>
+  :root{
+    --bg:#f4f7fb; --panel:#ffffff; --line:#d6e0ec; --navy:#0f2c4c; --blue:#1a4f8a;
+    --blue-soft:#e8f0fa; --text:#1b2b3a; --muted:#5b6b7d; --warn:#9a5b1e;
+    --ok:#1f7a4d; --err:#b3261e; --shadow:0 1px 0 rgba(15,44,76,.04),0 6px 18px rgba(15,44,76,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    font-family:'PingFang SC','Microsoft YaHei',-apple-system,sans-serif;
+    background:var(--bg); color:var(--text); font-size:14px; line-height:1.6;
+  }
+  header{
+    background:var(--navy); color:#fff; padding:16px 26px; display:flex; align-items:center;
+    justify-content:space-between; border-bottom:3px solid var(--blue);
+  }
+  header .brand{display:flex; align-items:baseline; gap:14px;}
+  header h1{font-family:Georgia,'Songti SC','SimSun',serif; font-weight:600; font-size:20px; margin:0; letter-spacing:.5px;}
+  header .sub{font-size:12px; color:#aac4e2; letter-spacing:2px; text-transform:uppercase;}
+  .badge{font-size:12px; padding:4px 10px; border:1px solid #2c5a8c; background:#163a5e; color:#cfe2f6;
+         display:inline-flex; align-items:center; gap:6px;}
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(31,122,77,.25);}
+  .badge.llm .dot{background:#e0a83a;box-shadow:0 0 0 3px rgba(224,168,58,.25);}
+  .layout{display:grid; grid-template-columns:300px 1fr; height:calc(100vh - 67px);}
+  aside{background:var(--panel); border-right:1px solid var(--line); padding:22px 20px; overflow:auto;}
+  aside h2{font-family:Georgia,serif; font-size:13px; color:var(--navy); letter-spacing:1px;
+           text-transform:uppercase; margin:0 0 14px; border-bottom:2px solid var(--line); padding-bottom:8px;}
+  .tool{margin-bottom:16px; border-left:3px solid var(--blue); padding:10px 12px; background:var(--blue-soft);}
+  .tool .name{font-family:'Songti SC',Georgia,serif; font-weight:600; color:var(--navy); font-size:14px;}
+  .tool .desc{color:var(--muted); font-size:12px; margin-top:4px;}
+  .tool .params{margin-top:7px; font-size:11px; color:var(--blue);}
+  .tool .params code{background:#fff; border:1px solid var(--line); padding:1px 5px; margin-right:4px; display:inline-block;}
+  main{padding:22px 26px; overflow:auto; display:flex; flex-direction:column; gap:18px;}
+  .composer{background:var(--panel); border:1px solid var(--line); padding:18px; box-shadow:var(--shadow);}
+  .composer .hint{font-size:12px; color:var(--muted); margin-bottom:10px;}
+  .composer .row{display:flex; gap:12px;}
+  textarea{
+    flex:1; resize:vertical; min-height:52px; border:1px solid var(--line); padding:12px 14px;
+    font-family:inherit; font-size:14px; color:var(--text); background:#fff; outline:none;
+  }
+  textarea:focus{border-color:var(--blue);}
+  button.run{
+    background:var(--navy); color:#fff; border:none; padding:0 26px; font-size:14px; cursor:pointer;
+    font-family:'Songti SC',Georgia,serif; letter-spacing:1px; transition:.15s;
+  }
+  button.run:hover{background:var(--blue);}
+  button.run:disabled{background:#9fb2c6; cursor:not-allowed;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  .chip{font-size:12px; border:1px solid var(--line); background:#fff; color:var(--blue); padding:5px 12px;
+        cursor:pointer; }
+  .chip:hover{background:var(--blue-soft);}
+  #stream{display:flex; flex-direction:column; gap:14px;}
+  .card{background:var(--panel); border:1px solid var(--line); padding:16px 18px; box-shadow:var(--shadow);}
+  .card .label{font-family:'Songti SC',Georgia,serif; font-size:12px; letter-spacing:1px; color:var(--muted);
+               text-transform:uppercase; margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+  .card .label .pill{font-size:11px; padding:2px 8px; background:var(--blue-soft); color:var(--blue); border:1px solid var(--line);}
+  .plan-item{border:1px solid var(--line); padding:9px 12px; margin-bottom:8px; display:flex; gap:10px; align-items:flex-start;}
+  .plan-item .idx{font-family:Georgia,serif; color:var(--blue); font-weight:700; min-width:18px;}
+  .plan-item .pn{font-weight:600; color:var(--navy);}
+  .plan-item .pd{font-size:12px; color:var(--muted);}
+  .tool-head{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .tool-head .tname{font-family:'Songti SC',Georgia,serif; font-weight:600; color:var(--navy); font-size:15px;}
+  .status{font-size:11px; padding:2px 9px; border:1px solid;}
+  .status.running{color:var(--blue); border-color:var(--blue); background:var(--blue-soft);}
+  .status.ok{color:var(--ok); border-color:var(--ok); background:#e6f4ec;}
+  .status.error{color:var(--err); border-color:var(--err); background:#fbe9e8;}
+  .spinner{width:13px;height:13px;border:2px solid var(--blue);border-top-color:transparent;border-radius:50%;
+           display:inline-block;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .metrics{display:flex; flex-wrap:wrap; gap:10px; margin:10px 0;}
+  .metric{border:1px solid var(--line); padding:8px 12px; min-width:96px;}
+  .metric .v{font-family:Georgia,serif; font-size:20px; color:var(--navy);}
+  .metric .k{font-size:11px; color:var(--muted);}
+  .types{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .type{font-size:11px; background:var(--blue-soft); border:1px solid var(--line); color:var(--blue); padding:2px 8px;}
+  .umap{margin-top:12px; border:1px solid var(--line); background:#fff;}
+  .umap img{display:block; width:100%; max-width:560px;}
+  .report-link{display:inline-block; margin-top:10px; font-size:13px; color:#fff; background:var(--blue);
+               padding:7px 16px; text-decoration:none; }
+  .report-link:hover{background:var(--navy);}
+  .snippet{border-bottom:1px solid var(--line); padding:10px 0;}
+  .snippet:last-child{border-bottom:none;}
+  .snippet .sdoc{font-weight:600; color:var(--navy); font-size:12px;}
+  .snippet .sscore{font-size:11px; color:var(--ok); margin-left:8px;}
+  .snippet .stxt{font-size:12px; color:var(--muted); margin-top:4px; max-height:90px; overflow:auto;}
+  .answer{font-size:13.5px; white-space:pre-wrap; line-height:1.75;}
+  .answer h2{border-left:3px solid var(--blue); padding-left:10px; margin:14px 0 8px; font-size:15px; color:var(--navy);}
+  .answer code{background:var(--blue-soft); border:1px solid var(--line); padding:0 5px; font-size:12px;}
+  .answer blockquote{margin:8px 0; padding:6px 12px; border-left:3px solid var(--warn); background:#fdf6ee; color:var(--warn);}
+  .answer ul{margin:6px 0; padding-left:20px;}
+  .prov-toggle{font-size:12px; color:var(--blue); cursor:pointer; border:1px solid var(--line);
+               background:#fff; padding:6px 14px; display:inline-block; margin-top:6px;}
+  .prov-toggle:hover{background:var(--blue-soft);}
+  .prov-raw{margin-top:10px; background:#0f1f33; color:#bcd6f0; padding:12px; font-family:monospace; font-size:11px;
+            max-height:220px; overflow:auto; white-space:pre-wrap; display:none;}
+  .empty{color:var(--muted); font-size:13px; text-align:center; padding:40px 0;}
+  footer{font-size:11px; color:var(--muted); text-align:center; padding:10px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Agent × 生信 中台</h1>
+    <span class="sub">Bio-AI Middleware Console</span>
+  </div>
+  <span id="modeBadge" class="badge"><span class="dot"></span><span id="modeText">初始化…</span></span>
+</header>
+
+<div class="layout">
+  <aside>
+    <h2>工具注册表 · Tools</h2>
+    <div id="toolList"><div class="empty">加载中…</div></div>
+  </aside>
+
+  <main>
+    <div class="composer">
+      <div class="hint">用自然语言描述目标，中台自动规划并编排工具调用（无需 API key，默认 rule 模式；设 DEEPSEEK_API_KEY 即切换真实 LLM）。</div>
+      <div class="row">
+        <textarea id="input" placeholder="例如：分析单细胞测序数据，并检索合成生物学中台架构怎么做"></textarea>
+        <button class="run" id="runBtn">运行中台</button>
+      </div>
+      <div class="chips">
+        <span class="chip" data-q="分析单细胞测序数据">分析单细胞测序</span>
+        <span class="chip" data-q="检索合成生物学中台架构怎么做">中台架构检索</span>
+        <span class="chip" data-q="分析单细胞测序数据并检索合成生物学中台架构">复合目标</span>
+        <span class="chip" data-q="检索酶挖掘和代谢通路设计的方案">酶挖掘 / 代谢</span>
+      </div>
+    </div>
+
+    <div id="stream"><div class="empty">等待任务 — 在上方输入目标或点击示例。</div></div>
+  </main>
+</div>
+
+<footer>Agentic Bioinformatics Middleware · rule / llm 双模式 · 本地可复现 · 不可变 Provenance 审计</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let running = false;
+
+async function loadTools(){
+  try{
+    const r = await fetch('/api/tools');
+    const j = await r.json();
+    const badge = $('#modeBadge');
+    $('#modeText').textContent = j.mode === 'llm' ? 'LLM 模式 · DeepSeek' : 'RULE 模式 · 本地';
+    if(j.mode === 'llm') badge.classList.add('llm');
+    const list = $('#toolList');
+    list.innerHTML = '';
+    j.tools.forEach(t=>{
+      const params = (t.parameters && t.parameters.properties)
+        ? Object.keys(t.parameters.properties).map(p=>`<code>${p}</code>`).join('') : '';
+      list.insertAdjacentHTML('beforeend', `
+        <div class="tool">
+          <div class="name">${t.name}</div>
+          <div class="desc">${t.description}</div>
+          ${params ? `<div class="params">${params}</div>`:''}
+        </div>`);
+    });
+  }catch(e){
+    $('#toolList').innerHTML = `<div class="empty">工具列表加载失败</div>`;
+  }
+}
+
+function renderAnswer(text){
+  let h = text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^### (.*)$/gm,'<h2>$1</h2>')
+    .replace(/^## (.*)$/gm,'<h2>$1</h2>')
+    .replace(/^&gt; (.*)$/gm,'<blockquote>$1</blockquote>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/^- (.*)$/gm,'<li>$1</li>');
+  h = h.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+  return `<div class="answer">${h}</div>`;
+}
+
+function handleEvent(ev){
+  const stream = $('#stream');
+  if(stream.querySelector('.empty')) stream.innerHTML = '';
+
+  if(ev.type === 'plan'){
+    const items = ev.plan.map((p,i)=>`
+      <div class="plan-item">
+        <span class="idx">${i+1}</span>
+        <div><div class="pn">${p.tool}</div><div class="pd">${JSON.stringify(p.args||{})}</div></div>
+      </div>`).join('');
+    stream.insertAdjacentHTML('beforeend', `
+      <div class="card"><div class="label">规划 · Planner <span class="pill">${ev.plan.length} 步</span></div>${items}</div>`);
+  }
+  else if(ev.type === 'tool_start'){
+    stream.insertAdjacentHTML('beforeend', `
+      <div class="card" id="tool-${ev.tool}">
+        <div class="tool-head">
+          <span class="spinner"></span>
+          <span class="tname">${ev.tool}</span>
+          <span class="status running">执行中</span>
+        </div>
+      </div>`);
+  }
+  else if(ev.type === 'tool_end'){
+    const card = document.getElementById('tool-'+ev.tool);
+    if(!card) return;
+    const ok = ev.status === 'ok';
+    let body = '';
+    if(ok){
+      const r = ev.result || {};
+      if(r.n_cells !== undefined){
+        body += `<div class="metrics">
+          <div class="metric"><div class="v">${r.n_cells}</div><div class="k">细胞数</div></div>
+          <div class="metric"><div class="v">${r.n_clusters}</div><div class="k">聚类数</div></div>
+          <div class="metric"><div class="v">${r.elapsed_sec}s</div><div class="k">耗时</div></div>
+        </div>`;
+        if(r.cell_types) body += `<div class="types">${r.cell_types.map(c=>`<span class="type">${c}</span>`).join('')}</div>`;
+        if(r.umap) body += `<div class="umap"><img src="${r.umap}" alt="UMAP"></div>`;
+        if(r.report) body += `<a class="report-link" href="${r.report}" target="_blank">打开完整分析报告</a>`;
+      } else if(r.results){
+        body += r.results.map(hit=>`
+          <div class="snippet">
+            <span class="sdoc">${hit.doc}</span><span class="sscore">score ${hit.score}</span>
+            <div class="stxt">${hit.snippet}</div>
+          </div>`).join('');
+      }
+    } else {
+      body = `<div style="color:var(--err);font-size:13px">执行失败：${ev.error||''}</div>`;
+    }
+    card.innerHTML = `
+      <div class="tool-head">
+        <span class="tname">${ev.tool}</span>
+        <span class="status ${ok?'ok':'error'}">${ok?'成功':'失败'}</span>
+      </div>${body}`;
+  }
+  else if(ev.type === 'answer'){
+    stream.insertAdjacentHTML('beforeend', `
+      <div class="card"><div class="label">结果汇报 · Summarizer</div>${renderAnswer(ev.answer)}</div>`);
+  }
+  else if(ev.type === 'done'){
+    const p = ev.provenance || {};
+    const id = 'prov-'+Date.now();
+    stream.insertAdjacentHTML('beforeend', `
+      <div class="card">
+        <div class="label">治理审计 · Provenance <span class="pill">${p.records} 条不可变记录</span></div>
+        <div style="font-size:12px;color:var(--muted)">每次工具调用的参数、输入哈希、输出哈希与状态均已写入不可变 JSONL 审计日志。</div>
+        <a class="prov-toggle" onclick="document.getElementById('${id}').style.display='block'">查看审计明细</a>
+        <div class="prov-raw" id="${id}" data-url="${p.url||''}">加载中…</div>
+      </div>`);
+    const raw = document.getElementById(id);
+    if(p.url){ fetch(p.url).then(x=>x.text()).then(t=>raw.textContent=t).catch(()=>raw.textContent='加载失败'); }
+  }
+  else if(ev.type === 'error'){
+    stream.insertAdjacentHTML('beforeend', `
+      <div class="card"><div class="label">异常</div><div style="color:var(--err)">${ev.error||''}</div></div>`);
+  }
+  stream.scrollTop = stream.scrollHeight;
+}
+
+async function run(){
+  if(running) return;
+  const input = $('#input');
+  const objective = input.value.trim();
+  if(!objective){ input.focus(); return; }
+  running = true;
+  $('#runBtn').disabled = true; $('#runBtn').textContent = '运行中…';
+  $('#stream').innerHTML = '';
+  try{
+    const resp = await fetch('/api/run', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({objective})
+    });
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    while(true){
+      const {done,value} = await reader.read();
+      if(done) break;
+      buf += decoder.decode(value, {stream:true});
+      let idx;
+      while((idx = buf.indexOf('\n\n')) >= 0){
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx+2);
+        const line = block.split('\n').find(l => l.startsWith('data: '));
+        if(line){
+          try{ handleEvent(JSON.parse(line.slice(6))); }catch(e){}
+        }
+      }
+    }
+  }catch(e){
+    handleEvent({type:'error', error:String(e)});
+  }
+  running = false;
+  $('#runBtn').disabled = false; $('#runBtn').textContent = '运行中台';
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  loadTools();
+  $('#runBtn').addEventListener('click', run);
+  $('#input').addEventListener('keydown', e=>{ if((e.ctrlKey||e.metaKey) && e.key==='Enter') run(); });
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.addEventListener('click', ()=>{ $('#input').value = c.dataset.q; run(); });
+  });
+});
+</script>
+</body>
+</html>

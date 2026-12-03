@@ -1,0 +1,20 @@
+# Local recovery area (reversible cleanup, never published)
+.trash/
+
+# Python environments and caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Generated datasets and large binary artifacts
+*.h5ad
+*.part
+*.log
+
+# Per-run analysis outputs (provenance logs are kept)
+sc_pipeline/bio_agent_middleware/runs/scrna_*/
+
+# Local secrets
+.env
+.env.*

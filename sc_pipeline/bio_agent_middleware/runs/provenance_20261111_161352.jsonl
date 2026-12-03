@@ -1,0 +1,4 @@
+{"ts": "2026-11-11T16:13:52", "kind": "meta", "key": "llm_mode", "value": "rule"}
+{"ts": "2026-11-11T16:13:52", "kind": "meta", "key": "objective", "value": "分析单细胞测序数据"}
+{"ts": "2026-11-11T16:13:52", "kind": "meta", "key": "plan", "value": [{"tool": "scrna_analysis", "args": {}}]}
+{"ts": "2026-11-11T16:14:25", "kind": "tool_call", "tool": "scrna_analysis", "args": {}, "args_hash": "44136fa355b3678a", "result_hash": "c6116947a4d26f5c", "status": "ok", "error": null}

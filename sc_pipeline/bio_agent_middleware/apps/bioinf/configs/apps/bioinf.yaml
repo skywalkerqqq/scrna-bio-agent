@@ -1,0 +1,21 @@
+# 生信应用档案（应用中台的数据源）。采用通用的应用档案结构。
+app_id: bioinf
+scope: 生物信息 + AI Agent 中台（合成生物学 / 单细胞 / 生信流程 / 知识检索）
+allowed_intents:
+  - scrna_analysis
+  - knowledge_qa
+allowed_tools:
+  - scrna_analysis
+  - knowledge_search
+knowledge_bases:
+  - bioinf_knowledge
+model_policy:
+  default_provider: rule       # rule=本地规则规划器；设 DEEPSEEK_API_KEY 后切 llm
+  prefer_local: true          # 数据不出域（治理主张）
+limits:
+  max_concurrency: 4
+  timeout_sec: 600
+safety:
+  require_provenance: true     # 每次工具调用必须写审计
+  fail_closed: true
+enabled: true
